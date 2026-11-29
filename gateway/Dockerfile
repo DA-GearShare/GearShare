@@ -12,6 +12,6 @@ COPY . .
 RUN npm run build
 
 FROM nginx:alpine
-COPY --from=gateway prod.conf /etc/nginx/conf.d/default.conf
+COPY --from=gateway prod.conf /etc/nginx/templates/default.conf.template
 COPY --from=gateway snippets /etc/nginx/snippets
 COPY --from=build /app/dist /usr/share/nginx/html

@@ -9,6 +9,8 @@ use App\Enum\ReservationStatus;
 use App\Repository\ReservationRepository;
 use App\Service\ReservationServices;
 use DateInvalidTimeZoneException;
+use Doctrine\ORM\EntityManagerInterface;
+use Exception;
 use JsonException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -140,11 +142,35 @@ final class ReservationController extends AbstractController
 
         return $this->json(['items' => $items]);
     }
-
     #[Route('/{reservationId}', name: 'edit', requirements: ['reservationId' => Requirement::UUID], methods: ['PATCH'])]
-    public function editReservation(Uuid $reservationId, Request $request): Response
+    #[IsGranted('ROLE_ADMIN')]
+    public function editReservation(Uuid $reservationId, Request $request, EntityManagerInterface $em, ReservationRepository $reservationRepository,) : Response
     {
-        // TODO: implement
-        return $this->json(['error' => 'Not implemented'], Response::HTTP_NOT_IMPLEMENTED);
+        $reservation = $reservationRepository->find($reservationId);
+        $data = $request->toArray();
+        if($reservation === null) {
+            return new JsonResponse(['message' => 'Reservierung wurde nicht gefunden.'], Response::HTTP_NOT_FOUND,);
+        }
+        try{
+            if (isset($data['startDatetime'])){
+                $reservation->setStartDatetime(new DateTimeImmutable($data['startDatetime']));
+            }
+            if (isset($data['endDatetime'])){
+                $reservation->setEndDatetime(new DateTimeImmutable($data['endDatetime']));
+            }
+        } catch(Exception){
+            return new JsonResponse(['message' => 'Ungültiges Datum'], Response::HTTP_BAD_REQUEST);
+        }
+        if ($reservation->getStartDatetime() >= $reservation->getEndDatetime()){
+            return new JsonResponse(['message' => 'Das Feld startDatetime muss vor endDatetime liegen.'], Response::HTTP_BAD_REQUEST);
+        };
+
+        $em->flush();
+
+        return $this->json([
+            'id' => $reservation->getId(),
+            'startDatetime' => $reservation->getStartDatetime(),
+            'endDatetime' => $reservation->getEndDatetime(),
+        ]);
     }
 }

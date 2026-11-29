@@ -58,7 +58,7 @@ final class MailController extends AbstractController
             return new JsonResponse(
                 [
                     'message' => 'Invalide Query-Parameter',
-                    'details' => ['limit' => \sprintf('"limit" muss eine Ganzzahl zwischen 1 und %d sein', self::MAX_FAILED_LIMIT)],
+                    'details' => ['limit' => sprintf('"limit" muss eine Ganzzahl zwischen 1 und %d sein', self::MAX_FAILED_LIMIT)],
                 ],
                 Response::HTTP_BAD_REQUEST,
             );
@@ -99,12 +99,12 @@ final class MailController extends AbstractController
         Request $request,
     ): Response {
         try {
-            $parameters = json_decode($request->getContent(), true, 8, \JSON_THROW_ON_ERROR);
+            $parameters = json_decode($request->getContent(), true, 8, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
             return new JsonResponse(['message' => 'Malformed JSON'], Response::HTTP_BAD_REQUEST);
         }
 
-        if (!\is_array($parameters) || ($parameters !== [] && array_is_list($parameters))) {
+        if (!is_array($parameters) || ($parameters !== [] && array_is_list($parameters))) {
             return new JsonResponse(['message' => 'Body muss ein JSON Objekt sein'], Response::HTTP_BAD_REQUEST);
         }
 
@@ -113,17 +113,17 @@ final class MailController extends AbstractController
         $email = $parameters['email'] ?? null;
         if ($email === null || $email === '') {
             $errors['email'] = 'Das Feld "email" fehlt';
-        } elseif (!\is_string($email)) {
+        } elseif (!is_string($email)) {
             $errors['email'] = 'Das Feld "email" muss ein String sein';
-        } elseif (\count($validator->validate($email, new Assert\Email(mode: Assert\Email::VALIDATION_MODE_STRICT))) > 0) {
-            $errors['email'] = \sprintf('"%s" ist keine gültige E-Mail-Adresse', $email);
+        } elseif (count($validator->validate($email, new Assert\Email(mode: Assert\Email::VALIDATION_MODE_STRICT))) > 0) {
+            $errors['email'] = sprintf('"%s" ist keine gültige E-Mail-Adresse', $email);
         }
 
         $name = $parameters['name'] ?? null;
-        if ($name !== null && !\is_string($name)) {
+        if ($name !== null && !is_string($name)) {
             $errors['name'] = 'Das Feld "name" muss ein String sein';
-        } elseif (\is_string($name) && mb_strlen($name) > self::MAX_NAME_LENGTH) {
-            $errors['name'] = \sprintf('Das Feld "name" darf maximal %d Zeichen lang sein', self::MAX_NAME_LENGTH);
+        } elseif (is_string($name) && mb_strlen($name) > self::MAX_NAME_LENGTH) {
+            $errors['name'] = sprintf('Das Feld "name" darf maximal %d Zeichen lang sein', self::MAX_NAME_LENGTH);
         }
 
         if ($errors !== []) {
@@ -190,7 +190,7 @@ final class MailController extends AbstractController
             'type' => $message::class,
             'subject' => $subject,
             'recipients' => array_values(array_unique($recipients)),
-            'failedAt' => $failedAt?->format(\DATE_ATOM),
+            'failedAt' => $failedAt?->format(DATE_ATOM),
             'error' => $error === null ? null : [
                 'class' => $error->getExceptionClass(),
                 'code' => $error->getExceptionCode(),

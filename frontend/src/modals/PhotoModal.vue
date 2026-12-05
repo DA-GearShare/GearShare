@@ -1,18 +1,34 @@
 <script setup lang="ts">
+import { useReservationStore } from "@/stores/ReservationStore.ts";
+import { ref } from "vue";
 
-defineProps<{
+const reservationStore = useReservationStore();
+const files = ref<File[]>([]);
+const phase = ref('');
+
+const props = defineProps<{
     title: string;
     reservation_id: string;
 }>();
+
 const emit = defineEmits<{
     close: [];
 }>();
 
 function onFiles(event: Event) {
     const input = event.target as HTMLInputElement;
-    const files = Array.from(input.files ?? []);
+    files.value = Array.from(input.files ?? []);
+}
 
-    console.log(files);
+async function uploadPhotos(phase: string) {
+    for (const file of files.value) {
+        const res = await reservationStore.uploadConditionPhotos(props.reservation_id, file, phase);
+
+        if (!res) {
+            return;
+        }
+    }
+    files.value = [];
 }
 
 </script>
@@ -22,6 +38,12 @@ function onFiles(event: Event) {
         <div class="card modal">
             <h3>{{ title }}</h3>
             <input type="file" accept="image/*" multiple @change="onFiles">
+            <select v-model="phase">
+                <option value="" disabled>Bitte wählen</option>
+                <option value="pickup">Ausgabe</option>
+                <option value="return">Rückgabe</option>
+            </select>
+            <button type="button" class="btn-primary" :disabled="!phase || files.length === 0" @click="uploadPhotos(phase)">Hochladen</button>
             <button type="button" class="btn-secondary" @click="emit('close')">Schließen</button>
         </div>
     </div>

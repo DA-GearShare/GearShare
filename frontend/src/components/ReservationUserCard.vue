@@ -3,11 +3,13 @@ import { onMounted, ref } from 'vue';
 import { useEquipmentStore } from '@/stores/EquipmentStore';
 import { formatRange, formatTime } from '@/utils/dateFormat.ts';
 import type { Reservation, ReservationItem } from '@/types/reservation';
+import PhotoModal from "@/modals/PhotoModal.vue";
 
 const props = defineProps<{
     reservation: Reservation;
 }>();
 
+const showPhoto = ref(false);
 const equipmentStore = useEquipmentStore();
 const expanded = ref(false);
 const equipmentById = ref<Record<string, { name: string; category: string }>>({});
@@ -61,6 +63,13 @@ async function toggle() {
         await loadPhoto(item);
     }
 }
+
+function showPhotoModal() {
+    showPhoto.value = true;
+}
+function closePhoto() {
+    showPhoto.value = false;
+}
 </script>
 
 <template>
@@ -78,7 +87,7 @@ async function toggle() {
                 </div>
             </div>
 
-            <button v-if="reservation.status === 'active'" type="button" class="btn-secondary photo-button" aria-label="Zustandsfotos">
+            <button v-if="reservation.status === 'active'" type="button" class="btn-secondary photo-button" aria-label="Zustandsfotos" @click="showPhotoModal">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
                     <circle cx="12" cy="13" r="3.5" />
@@ -101,6 +110,13 @@ async function toggle() {
                 <path d="M9 5l7 7-7 7" />
             </svg>
         </button>
+
+        <PhotoModal
+            v-if="showPhoto"
+            title="Zustandsfotos"
+            :reservation_id="reservation.id"
+            @close="closePhoto"
+        />
 
         <ul v-if="expanded" class="item-list">
             <li v-for="item in reservation.items" :key="item.id" class="card-row item-row">

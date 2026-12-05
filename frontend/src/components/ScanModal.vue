@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
+import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser';
 
 defineProps<{
     title: string;
@@ -12,9 +13,40 @@ const emit = defineEmits<{
 
 const code = ref('');
 const input = ref<HTMLInputElement | null>(null);
+const video = ref<HTMLVideoElement | null>(null);
+const isTouch = window.matchMedia('(pointer: coarse)').matches;
+
+let controls: IScannerControls | null = null;
+
+async function startCamera() {
+    if (!video.value) {
+        return;
+    }
+
+    const reader = new BrowserMultiFormatReader();
+
+    controls = await reader.decodeFromConstraints(
+        { video: { facingMode: 'environment' } },
+        video.value,
+        (result, error, scanner) => {
+            if (result) {
+                scanner.stop();
+                emit('scanned', result.getText());
+            }
+        },
+    );
+}
+
+onUnmounted(() => {
+    controls?.stop();
+});
 
 onMounted(() => {
-    input.value?.focus();
+    if (isTouch) {
+        startCamera();
+    } else {
+        input.value?.focus();
+    }
 });
 
 function sendCode() {
@@ -32,6 +64,7 @@ function sendCode() {
             <h3>{{ title }}</h3>
             <p class="meta">Scanner bereit: Code jetzt scannen (oder eintippen).</p>
 
+            <video v-if="isTouch" ref="video" autoplay playsinline muted></video>
             <form class="manual" @submit.prevent="sendCode">
                 <input ref="input" v-model="code" type="text" placeholder="Code" autocomplete="off">
                 <button type="submit" class="btn-primary" :disabled="!code.trim()">Übernehmen</button>
@@ -72,5 +105,9 @@ function sendCode() {
     display: flex;
     flex-direction: column;
     gap: var(--space-s);
+}
+
+video {
+    width: 100%;
 }
 </style>

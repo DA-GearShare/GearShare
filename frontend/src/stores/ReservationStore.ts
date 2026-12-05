@@ -21,7 +21,11 @@ export const useReservationStore = defineStore('reservation', () => {
         error.value = null;
         try {
             const res = await fetch("/api/v1/reservations", { credentials: 'include' });
-            if (!res.ok) throw new Error('Status ' + res.status);
+            if (!res.ok) {
+                reservations.value = null;
+                error.value = await readError(res, "Die Reservierungen konnten nicht geladen werden.");
+                return;
+            }
             const data = await res.json();
             reservations.value = data.items;
         } catch (e) {
@@ -38,7 +42,10 @@ export const useReservationStore = defineStore('reservation', () => {
         error.value = null;
         try {
             const res = await fetch(`/api/v1/reservations/${id}`, { credentials: 'include' });
-            if (!res.ok) throw new Error('Status ' + res.status);
+            if (!res.ok) {
+                error.value = await readError(res, "Die Reservierung konnte nicht geladen werden.");
+                return;
+            }
             return await res.json();
         } catch (e) {
             console.error(e);
@@ -53,7 +60,11 @@ export const useReservationStore = defineStore('reservation', () => {
         error.value = null;
         try {
             const res = await fetch(`/api/v1/reservations/${id}/items`, { credentials: 'include' });
-            if (!res.ok) throw new Error('Status ' + res.status);
+            if (!res.ok) {
+                reservationItems.value = null;
+                error.value = await readError(res, "ie Geräte der Reservierung konnten nicht geladen werden.");
+                return;
+            }
             const data = await res.json();
             reservationItems.value = data.items;
         } catch (e) {
@@ -126,7 +137,11 @@ export const useReservationStore = defineStore('reservation', () => {
         error.value = null;
         try {
             const res = await fetch("/api/v1/reservations/overdue", { credentials: 'include' });
-            if (!res.ok) throw new Error('Status ' + res.status);
+            if (!res.ok) {
+                reservations.value = null;
+                error.value = await readError(res, "Die überfälligen Reservierungen konnten nicht geladen werden.");
+                return;
+            }
             const data = await res.json();
             reservations.value = data.items;
         } catch (e) {
@@ -138,5 +153,49 @@ export const useReservationStore = defineStore('reservation', () => {
         }
     }
 
-    return { reservations, reservationItems, isLoading, error, fetchReservations, fetchReservationById, fetchReservationItems, fetchIssueItem, fetchIssueGlobal, fetchOverdueReservations };
+    async function fetchConditionPhotos(id: string) {
+        isLoading.value = true;
+        error.value = null;
+        try {
+            const res = await fetch(`/api/v1/reservations/${id}/condition-photos`, { credentials: 'include' });
+            if (!res.ok) {
+                error.value = await readError(res, "Die Zustandsfotos konnten nicht geladen werden.");
+                return;
+            }
+            const data = await res.json();
+            return data.items;
+        } catch (e) {
+            console.error(e);
+            error.value = "Die Zustandsfotos konnten nicht geladen werden.";
+        } finally {
+            isLoading.value = false;
+        }
+    }
+
+    async function uploadConditionPhotos(id: string, file: File, phase: string) {
+        isLoading.value = true;
+        const formData = new FormData();
+        error.value = null;
+        formData.append('file', file);
+        formData.append('phase', phase);
+        try {
+            const res = await fetch(`/api/v1/reservations/${id}/condition-photos`, {
+                method: 'POST',
+                credentials: 'include',
+                body: formData
+            });
+            if (!res.ok) {
+                error.value = await readError(res, "Das Zustandsfoto konnte nicht hochgeladen werden.");
+                return;
+            }
+            return await res.json();
+        } catch (e) {
+            console.error(e);
+            error.value = "Die Zustandsfotos konnten nicht hochgeladen werden.";
+        } finally {
+            isLoading.value = false;
+        }
+    }
+
+    return { reservations, reservationItems, isLoading, error, fetchReservations, fetchReservationById, fetchReservationItems, fetchIssueItem, fetchIssueGlobal, fetchOverdueReservations, fetchConditionPhotos, uploadConditionPhotos };
 });
